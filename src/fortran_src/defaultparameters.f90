@@ -60,6 +60,7 @@ REAL(dp) :: diffToBindRatio=0.5 !Ratio of diffusion barrier to binding energy of
 LOGICAL :: h2EncounterDesorption=.True. !Encounter desorption mechanism of Hincelin et al 2015 (H2 on H2)
 LOGICAL :: hEncounterDesorption=.False. !Encounter desorption mechanism of Hincelin et al 2015 (H on H2)
 REAL(dp) :: ionFlux=-1.0 !Flux of energetic ions in cm$^{-2}$ s$^{-1}$ used for the radiolysis (CRS) reactions, for simulating laboratory irradiation experiments. If negative, the interstellar cosmic ray flux is used, 8.6 cm$^{-2}$ s$^{-1}$ scaled by zeta.
+REAL(dp) :: excitedDesorptionProbability=0.0 !Probability, between 0 and 1, that an excited (suprathermal) species on the surface desorbs instead of relaxing to its ground state. 0 turns the process off; 1 means every surface excited species that does not react leaves the grain. Bulk species are not affected. Needs desorb to be True.
 LOGICAL :: reactionBarrierTunneling=.True. !Allow grain reactions to tunnel through their activation barrier (rectangular barrier); the faster of tunnelling and thermal activation is used. If False, only thermal activation is used.
 LOGICAL :: nonDiffusiveBulk=.False. !Bulk reactions of the species in nonDiffusiveSpecies proceed without diffusion, at the sum of the reactants' vibrational frequencies, following [Shingledecker et al. 2019](https://arxiv.org/abs/1904.04143).
 CHARACTER(256) :: nonDiffusiveSpecies="" !Comma separated list of species, without phase prefix, that react non-diffusively in the bulk if nonDiffusiveBulk is True, e.g. "O,OH".

@@ -33,6 +33,7 @@ CONTAINS
         INTEGER :: k
         REAL(dp) :: numMonolayers
         REAL(dp) :: dynamic_cap, effective_cap, min_cap_s, max_cap_s
+        REAL(dp) :: excitedDesorbFraction
         ! REAL(dp) :: vdiff(:)
     
         !Calculate all reaction rates
@@ -199,6 +200,10 @@ CONTAINS
             END IF
         END IF
 
+        !Fraction of relaxing surface excited species that desorb; needs the master desorption switch
+        excitedDesorbFraction=0.0d0
+        IF (desorb) excitedDesorbFraction=MIN(1.0d0,MAX(0.0d0,excitedDesorptionProbability))
+
         !EXRELAX, relaxation reactions for each excited species
         idx1=exrelaxReacs(1)
         idx2=exrelaxReacs(2)
@@ -210,8 +215,24 @@ CONTAINS
                     END IF
                 END DO 
                 rate(j)=vA
+                !On the surface, a fraction of the excited species desorbs instead (EXDES below)
+                IF (ANY(surfaceList==re1(j))) rate(j)=(1.0d0-excitedDesorbFraction)*vA
             END DO 
         END IF  
+
+        !EXDES, desorption of excited surface species in competition with their relaxation
+        idx1=exdesReacs(1)
+        idx2=exdesReacs(2)
+        IF (idx1 .ne. REAC_NOT_PRESENT) THEN
+            DO j=idx1,idx2
+                DO i=lbound(iceList,1),ubound(iceList,1)
+                    IF (iceList(i) .eq. re1(j)) THEN
+                        vA=vdiff(i)
+                    END IF
+                END DO
+                rate(j)=excitedDesorbFraction*vA
+            END DO
+        END IF
 
         !EXSOLID reactions represent the reactions of excited species on the grain
         idx1=exsolidReacs(1)

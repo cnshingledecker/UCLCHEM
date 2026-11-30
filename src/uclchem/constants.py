@@ -193,6 +193,7 @@ DEFAULT_PARAMETER_DICTIONARY = MappingProxyType(
         "h2encounterdesorption": True,
         "hencounterdesorption": True,
         "ionflux": -1.0,
+        "exciteddesorptionprobability": 0.0,
         "reactionbarriertunneling": True,
         "nondiffusivebulk": False,
         "nondiffusivespecies": "",

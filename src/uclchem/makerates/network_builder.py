@@ -865,6 +865,7 @@ class NetworkBuilder:
         ]
 
         new_reactions: list[Reaction] = []
+        species_names = {x.get_name() for x in self.network.get_species_list()}
 
         # add relaxation of excited species
         for spec in excited_species:
@@ -885,6 +886,28 @@ class NetworkBuilder:
             ]
             new_react = Reaction(relax_reac)
             new_reactions.append(new_react)
+
+            # A surface excited species may also leave the grain instead of relaxing
+            # (EXDES). The split between the two is set at run time by
+            # excitedDesorptionProbability, which is 0 by default.
+            gas_name = spec.get_name()[1:-1]
+            if spec.get_name().startswith("#") and gas_name in species_names:
+                desorb_reac: list[str | float] = [
+                    spec.get_name(),
+                    "EXDES",
+                    "NAN",
+                    gas_name,
+                    "NAN",
+                    "NAN",
+                    "NAN",
+                    1.0,
+                    0.0,
+                    0.0,
+                    0.0,
+                    10000,
+                    0.0,
+                ]
+                new_reactions.append(Reaction(desorb_reac))
 
         if not self.auto_excited_reactions:
             # Two-body reactions of excited species are given explicitly by the user

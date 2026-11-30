@@ -84,6 +84,17 @@ def test_explicit_mode_still_relaxes_every_excited_species(explicit):
     assert relaxing == {"#O*", "#O2*", "#O3*", "@O*", "@O2*", "@O3*"}
 
 
+@pytest.mark.parametrize("network_name", ["explicit", "automatic"])
+def test_surface_excited_species_can_desorb(network_name, request):
+    """EXDES: one reaction per surface excited species, to the ground-state gas species."""
+    network = request.getfixturevalue(network_name)
+    exdes = {
+        (r.get_reactants()[0], tuple(p for p in r.get_products() if p != "NAN"))
+        for r in _of_type(network, "EXDES")
+    }
+    assert exdes == {("#O*", ("O",)), ("#O2*", ("O2",)), ("#O3*", ("O3",))}
+
+
 def test_explicit_excited_reactions_are_kept_on_surface_and_in_bulk(explicit):
     lh = {(tuple(r.get_reactants()[:2]), tuple(p for p in r.get_products() if p != "NAN")) for r in _of_type(explicit, "LH")}
     for prefix in "#@":

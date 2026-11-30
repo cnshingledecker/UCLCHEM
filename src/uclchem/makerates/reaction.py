@@ -81,6 +81,7 @@ REACTION_TYPES = [
     "CRS",
     "EXSOLID",
     "EXRELAX",
+    "EXDES",
     "GAR",
     "TWOBODY",
     "ED",

@@ -1385,6 +1385,8 @@ CONTAINS
                    READ(inputValue,*,iostat=successFlag) hEncounterDesorption
                 CASE('ionflux')
                    READ(inputValue,*,iostat=successFlag) ionFlux
+                CASE('exciteddesorptionprobability')
+                   READ(inputValue,*,iostat=successFlag) excitedDesorptionProbability
                 CASE('reactionbarriertunneling')
                    READ(inputValue,*,iostat=successFlag) reactionBarrierTunneling
                 CASE('nondiffusivebulk')
