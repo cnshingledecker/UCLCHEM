@@ -458,7 +458,8 @@ class Species:
     def get_standard_desorb_products(self) -> list[str]:
         """Return the 1:1 gas-phase counterpart by stripping the grain prefix.
 
-        For #CH4 returns [CH4, NAN, NAN, NAN]. Always a single product — used
+        For #CH4 returns [CH4, NAN, NAN, NAN]; for the excited #O* returns [O, NAN, NAN, NAN].
+        Always a single product — used
         for gasIceList construction and auto-generated THERM/DESOH2/DESCR/DEUVCR
         reactions when the user has not provided explicit ones.
 
@@ -468,7 +469,8 @@ class Species:
             [base_gas_species, NAN, NAN, NAN]
 
         """
-        return [self.get_name()[1:], "NAN", "NAN", "NAN"]
+        # Excited species have no gas-phase counterpart: they desorb in the ground state.
+        return [self.get_name()[1:].removesuffix("*"), "NAN", "NAN", "NAN"]
 
     def get_desorb_products(self) -> list[str]:
         """Obtain the desorbtion products of ice species.

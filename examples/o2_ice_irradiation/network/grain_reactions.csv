@@ -1,0 +1,52 @@
+H,H,H2FORM,H2,NAN,NAN,NAN,1,0,0,,,,
+H,#H,ER,#H2,NAN,NAN,NAN,1,0,0,,,,
+#H,#H,LH,#H2,NAN,NAN,NAN,1,0,0,,,,
+H2,PHOTON,NAN,H,H,NAN,NAN,1,1,0,,,,
+#H2,ED,NAN,H2,NAN,NAN,NAN,1,1,0,,,,
+#H,ED,NAN,H,NAN,NAN,NAN,1,0,0,,,,
+! Super simple ice chemistry, hydrogenation up to methane
+#H,#C,LH,#CH,,,,1,0,0,,,,
+#H,#CH,LH,#CH2,,,,1,0,0,,,,
+#H,#CH2,LH,#CH3,,,,1,0,0,,,,
+#H,#CH3,LH,#CH4,,,,1,0,0,,,,
+!
+! O / O2 / O3 ICE NETWORK OF THE MONACO O2 CASE (Shingledecker et al. 2019, ApJ 876, 140)
+! Source: the MONACO input files of that model (network.dat, radiolysis.dat, class_2_suprathermal.dat).
+! Reactions are written for the surface (#); Makerates copies LH reactions to the bulk (@).
+! Two-body reactions follow the BULK lines of the MONACO files; duplicate lines are summed.
+! O* + O: MONACO's coefficients sum to 2.5 (1.0 and 1.5); here they are branching ratios, 0.4 and 0.6.
+!
+! Ground-state reactions (network.dat 6562/6563 and 6570; class 2 file)
+#O,#O,LH,#O2,,,,0.5,0,0,,,,
+#O3,#O3,LH,#O2,#O2,#O2,,1.0,0,9999,,,,
+#O,#O2,LH,#O3*,,,,1.0,0,190,,,,
+#O,#O3,LH,#O2,#O2,,,1.0,0,2400,,,,
+! Suprathermal reactions (class_2_suprathermal.dat)
+#O*,#O,LH,#O,#O,,,0.4,0,0,,,,
+#O*,#O,LH,#O2*,,,,0.6,0,0,,,,
+#O*,#O2,LH,#O3*,,,,0.5,0,0,,,,
+#O*,#O2,LH,#O,#O2,,,0.5,0,0,,,,
+#O*,#O3,LH,#O2,#O2,,,1.0,0,0,,,,
+#O2*,#O,LH,#O3*,,,,0.5,0,0,,,,
+#O2*,#O,LH,#O2,#O,,,0.5,0,0,,,,
+#O2*,#O2,LH,#O2,#O2,,,1.0,0,0,,,,
+#O2*,#O3,LH,#O2,#O2,#O,,1.0,0,0,,,,
+#O3*,#O3,LH,#O2,#O2,#O2,,1.0,0,0,,,,
+#O*,#O*,LH,#O,#O,,,0.5,0,0,,,,
+#O*,#O2*,LH,#O3*,,,,0.5,0,0,,,,
+#O*,#O2*,LH,#O,#O2,,,0.5,0,0,,,,
+#O*,#O3*,LH,#O2,#O2,,,1.0,0,0,,,,
+#O2*,#O2*,LH,#O2,#O2,,,1.0,0,0,,,,
+#O2*,#O3*,LH,#O2,#O2,#O,,1.0,0,0,,,,
+#O3*,#O3*,LH,#O2,#O2,#O2,,1.0,0,0,,,,
+#O,#O3*,LH,#O2,#O2,,,1.0,0,0,,,,
+#O2,#O3*,LH,#O2,#O2,#O,,1.0,0,0,,,,
+! Radiolysis (radiolysis.dat): alpha = branching fraction, beta = G (per 100 eV), gamma = Se (eV cm2)
+#O2,CRS,,#O*,#O*,,,1.0,6.81,4.600E-14,,,,
+#O2,CRS,,#O,#O,,,0.5,5.81,4.600E-14,,,,
+#O2,CRS,,#O2*,,,,0.5,5.81,4.600E-14,,,,
+#O3,CRS,,#O2*,#O*,,,1.0,55.7,4.600E-14,,,,
+#O3,CRS,,#O2,#O,,,0.5,36.0,4.600E-14,,,,
+#O3,CRS,,#O3*,,,,0.5,36.0,4.600E-14,,,,
+#O,CRS,,#O*,,,,1.0,5.63,4.600E-14,,,,
+! (O -> O*: the two MONACO lines, G = 3.70 and 1.93, are summed)

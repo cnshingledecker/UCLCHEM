@@ -1,0 +1,14 @@
+# O / O2 / O3 ice with radiolysis and explicit reactions of excited species.
+# See README.md in this directory and in the parent directory.
+species_file: species.csv
+
+database_reaction_file : ../../../Makerates/data/databases/umist22.csv
+database_reaction_type : UMIST
+
+custom_reaction_file : grain_reactions.csv
+custom_reaction_type : UCL
+
+add_crp_photo_to_grain: False
+enable_rates_storage: False
+# Reactions of excited species are listed explicitly in grain_reactions.csv
+auto_excited_reactions: False

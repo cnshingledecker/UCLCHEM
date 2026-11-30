@@ -95,6 +95,34 @@ def test_surface_excited_species_can_desorb(network_name, request):
     assert exdes == {("#O*", ("O",)), ("#O2*", ("O2",)), ("#O3*", ("O3",))}
 
 
+@pytest.mark.parametrize("network_name", ["explicit", "automatic"])
+def test_every_product_of_an_ice_reaction_is_a_species(network_name, request):
+    """A product missing from the species list is silently dropped from the ODEs.
+
+    Excited surface species used to desorb to non-existent gas-phase excited species
+    (#O* -> O*), which removed their atoms from the model.
+    """
+    network = request.getfixturevalue(network_name)
+    names = {s.get_name() for s in network.get_species_list()}
+    for reaction in network.get_reaction_list():
+        if reaction.get_reactants()[0][0] not in "#@":
+            continue  # gas-phase reactions may list PHOTON; electrons freeze out to nothing
+        missing = [p for p in reaction.get_products() if p != "NAN" and p not in names]
+        assert not missing, f"{reaction} has products that are not species: {missing}"
+
+
+@pytest.mark.parametrize("reaction_type", ["THERM", "DESCR", "DEUVCR", "DESOH2"])
+def test_excited_surface_species_desorb_in_the_ground_state(explicit, reaction_type):
+    products = {
+        r.get_reactants()[0]: r.get_products()[0]
+        for r in _of_type(explicit, reaction_type)
+        if "*" in r.get_reactants()[0]
+    }
+    assert products["#O*"] == "O"
+    assert products["#O2*"] == "O2"
+    assert products["#O3*"] == "O3"
+
+
 def test_explicit_excited_reactions_are_kept_on_surface_and_in_bulk(explicit):
     lh = {(tuple(r.get_reactants()[:2]), tuple(p for p in r.get_products() if p != "NAN")) for r in _of_type(explicit, "LH")}
     for prefix in "#@":
