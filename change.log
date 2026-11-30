@@ -1,3 +1,12 @@
+# Laboratory ice experiments and non-diffusive bulk reactions
+- New module `uclchem.experiment` to set up a slab of ice and the parameters of an experiment with the cloud model.
+- New parameters: `ionFlux` (ion beam for CRS reactions), `nonDiffusiveBulk` and `nonDiffusiveSpecies` (Shingledecker et al. 2019), `reactionBarrierTunneling`, `excitedDesorptionProbability`.
+- Makerates: `auto_excited_reactions` setting; CRS reactions copied to the bulk; new reaction type EXDES; no chemical desorption for excited species; identical chemical desorption variants merged.
+- Fixed: all LH and ER rates were zero when `desorb` (or `chemdesorb`) was off.
+- Fixed: the gas temperature was raised to 10 K after the first step even without heating.
+- Fixed: excited surface species desorbed to non-existent gas-phase species and their atoms were lost.
+- Example `examples/o2_ice_irradiation` and tutorial notebook 10.
+
 # User added bulk species
 - Created fix for indexing issues cause by user added bulk species in the species file
 - Makerates now stores user defined bulk species and their properties in separate list, and uses these values when auto-generating the defined species.
