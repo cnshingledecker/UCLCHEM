@@ -6,14 +6,8 @@ Set-up of Fig. 1 of Shingledecker, Vasyunin, Herbst & Caselli (2019, ApJ 876, 14
 UCLCHEM must be built with the network in the ``network`` directory next to this file
 (see README.md in this directory).
 
-A slab of ice is represented with the ordinary cloud model:
-  - no freeze-out, no cosmic rays, no UV, so the gas is inert;
-  - the ice abundance is chosen so that
-        (ice abundance) x (gas-to-dust number ratio) / (sites per grain)
-    equals the number of monolayers in the slab; ice abundances divided by their total are
-    then fractions of the ice, and nothing depends on the (arbitrary) gas density;
-  - the ion beam enters through ``ionflux``; the electronic stopping cross-section is the
-    third coefficient of the CRS reactions in the network.
+The slab is set up with ``uclchem.experiment``; see that module for how a slab of ice is
+represented with the cloud model.
 
 Usage:
     python run_o2_ice.py [output directory]
@@ -28,7 +22,7 @@ from pathlib import Path
 import numpy as np
 
 import uclchem
-from uclchem.model import get_species_names
+from uclchem import experiment
 
 # --- experiment ----------------------------------------------------------------------------
 THICKNESS = 1.0e-4  # cm
@@ -38,32 +32,8 @@ FLUX = 1.0e11  # H+ cm-2 s-1
 FLUENCE = 2.5e16  # H+ cm-2 at the end of the run
 TEMPERATURE = 5.0  # K
 
-# --- UCLCHEM grain constants (surfacereactions.f90) ----------------------------------------
-AMU = 1.66053892e-24
-GRAIN_RADIUS, GRAIN_DENSITY, GAS_DUST_MASS_RATIO = 1.0e-5, 3.0, 100.0
-SURFACE_SITE_DENSITY = 1.5e15
-NUM_MONOLAYERS_IS_SURFACE = 2.0
-GAS_DUST_DENSITY_RATIO = 4.0 * np.pi * GRAIN_RADIUS**3 * GRAIN_DENSITY * GAS_DUST_MASS_RATIO / (3.0 * AMU)
-NUM_SITES_PER_GRAIN = GRAIN_RADIUS**2 * SURFACE_SITE_DENSITY * 4.0 * np.pi
-
-N_LAYERS = THICKNESS * ICE_DENSITY / SITE_DENSITY
-ABUNDANCE_PER_LAYER = NUM_SITES_PER_GRAIN / GAS_DUST_DENSITY_RATIO
-SECONDS_PER_YEAR = 3.15576e7
-
 OXYGEN_ATOMS = {"O": 1, "O2": 2, "O3": 3}
 OUTPUT_SPECIES = ["O", "O2", "O3"] + [p + s + x for p in "#@" for s in OXYGEN_ATOMS for x in ("", "*")]
-
-
-def pure_o2_slab() -> np.ndarray:
-    """Starting abundances: two surface layers and the rest of the slab as bulk O2."""
-    names = list(get_species_names())
-    start = np.zeros(len(names))
-    start[names.index("H2")] = 0.5  # inert carrier: abundances are per H nucleus
-    start[names.index("#O2")] = NUM_MONOLAYERS_IS_SURFACE * ABUNDANCE_PER_LAYER
-    start[names.index("@O2")] = (N_LAYERS - NUM_MONOLAYERS_IS_SURFACE) * ABUNDANCE_PER_LAYER
-    start[names.index("SURFACE")] = start[names.index("#O2")]
-    start[names.index("BULK")] = start[names.index("@O2")]
-    return start
 
 
 def irradiate(
@@ -80,29 +50,23 @@ def irradiate(
     The run lasts until ``fluence`` is reached; with ``flux = 0`` it lasts as long as the
     default experiment, so that an unirradiated slab can be followed.
     """
-    duration = fluence / flux if flux > 0 else FLUENCE / FLUX
-    params = {
-        "initialTemp": TEMPERATURE,
-        "initialDens": 1.0e4,
-        "finalTime": duration / SECONDS_PER_YEAR,
-        "freefall": False,
-        "freezeFactor": 0.0,
-        "zeta": 0.0,
-        "radfield": 0.0,
-        "baseAv": 100.0,
-        "desorb": desorb,
-        "thermdesorb": False,
-        "ionflux": flux,
-        "nondiffusivebulk": non_diffusive,
-        "nondiffusivespecies": "O",
-        "reactionbarriertunneling": barrier_tunnelling,
-        "exciteddesorptionprobability": excited_desorption_probability,
-    }
-    model = uclchem.model.Cloud(param_dict=params, starting_chemistry=pure_o2_slab())
+    start = experiment.ice_slab({"O2": 1.0}, THICKNESS, ICE_DENSITY, site_density=SITE_DENSITY)
+    end = {"fluence": fluence} if flux > 0 else {"duration": FLUENCE / FLUX}
+    params = experiment.irradiation_parameters(
+        TEMPERATURE,
+        ion_flux=flux,
+        **end,
+        desorb=desorb,
+        nondiffusivebulk=non_diffusive,
+        nondiffusivespecies="O",
+        reactionbarriertunneling=barrier_tunnelling,
+        exciteddesorptionprobability=excited_desorption_probability,
+    )
+    model = uclchem.model.Cloud(param_dict=params, starting_chemistry=start)
     model.check_error()
     physics, chemistry = model.get_dataframes(joined=False)
     table = chemistry[[c for c in OUTPUT_SPECIES + ["BULK", "SURFACE"] if c in chemistry.columns]].copy()
-    table.insert(0, "time_s", physics["Time"].to_numpy() * SECONDS_PER_YEAR)
+    table.insert(0, "time_s", physics["Time"].to_numpy() * experiment.seconds_per_year())
     table.insert(1, "fluence_cm2", table["time_s"] * flux)
     return table
 
@@ -120,7 +84,8 @@ def oxygen_atoms(table) -> np.ndarray:
 if __name__ == "__main__":
     outdir = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).parent
     outdir.mkdir(parents=True, exist_ok=True)
-    print(f"{N_LAYERS:.0f} monolayers; abundance of one monolayer {ABUNDANCE_PER_LAYER:.3e}")
+    layers = experiment.monolayers(THICKNESS, ICE_DENSITY, SITE_DENSITY)
+    print(f"{layers:.0f} monolayers; abundance of one monolayer {experiment.abundance_per_monolayer():.3e}")
     for label, non_diffusive in (("nondiffusive", True), ("diffusive", False)):
         table = irradiate(non_diffusive)
         table.to_csv(outdir / f"o2_ice_{label}.csv", index=False)

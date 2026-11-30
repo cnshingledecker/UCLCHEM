@@ -170,6 +170,7 @@ py.install_sources([
   usource / 'analysis.py',
   usource / 'constants.py',
   usource / 'debug.py',
+  usource / 'experiment.py',
   usource / 'model.py',
   usource / 'functional.py',
   usource / 'reactions.csv',

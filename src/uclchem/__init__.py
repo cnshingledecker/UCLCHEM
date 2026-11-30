@@ -5,6 +5,7 @@ The UCLCHEM python module is divided into several parts:
  - :mod:`analysis` contains functions for reading output files as well
       as investigating the chemistry.
  - :mod:`plot` contains functions for plotting output files.
+ - :mod:`experiment` contains helpers for simulating laboratory ice experiments.
  - :mod:`advanced` provides access to Fortran modules, parameters, heating/cooling controls
       and advanced solver parameters.
 
@@ -21,6 +22,7 @@ from . import model as model
 from . import functional as functional
 from . import plot as plot
 from . import utils as utils
+from . import experiment as experiment
 from . import tests as tests
 from . import version as version
 # isort: off
