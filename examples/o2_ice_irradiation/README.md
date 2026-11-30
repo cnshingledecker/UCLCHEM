@@ -30,19 +30,29 @@ more than the O2 abundance, and O3 levels off lower. The experiment is matched o
 first.
 
 `monaco_reference.csv` holds the bulk O3/O2 and O/O2 ratios of the two MONACO models. UCLCHEM
-agrees with them as follows (UCLCHEM / MONACO):
+compares with them as follows (UCLCHEM / MONACO):
 
-| Case | O3/O2, fluence < 1e13 | O3/O2, steady state | O/O2, steady state |
+| Case | O3/O2, fluence 1e12-1e13 | O3/O2, steady state | O/O2, steady state |
 |---|---|---|---|
 | non-diffusive | 1.00-1.01 | 1.04 | 0.69 |
-| thermal hopping | 1.01-1.08 | 1.39 | 1.95 |
+| thermal hopping | 1.01-1.08 | 1.28 | 1.80 |
 
-The O/O2 ratio of 0.69 follows from the vibrational frequencies: UCLCHEM's are 2.14 times
-those of that MONACO model (surface site density 1.5e15 against 6.55e14 cm-2, and the factor
-2 of Hasegawa et al. 1992 under the square root), so O + O is 2.14 times faster and the
-steady-state O abundance is lower by sqrt(2.14). The differences in the thermal-hopping case
-at high fluence have not been traced; a likely contribution is that Makerates normalises the
-branching ratios of O* + O to 1, while the MONACO coefficients sum to 2.5.
+All of these differences are understood:
+
+- **Vibrational frequencies.** UCLCHEM's are 2.14 times those of that MONACO model (surface
+  site density 1.5e15 against 6.55e14 cm-2, and the factor 2 of Hasegawa et al. 1992 under
+  the square root). O + O is then 2.14 times faster and the steady-state O abundance of the
+  non-diffusive case lower by sqrt(2.14), which is the 0.69.
+- **Coefficients that sum to more than 1.** In MONACO the coefficients of the channels of one
+  reactant pair are multipliers of the collision rate; for O* + O they sum to 3 and for
+  O3* + O3 to 2. Makerates treats them as branching ratios and requires a sum of at most 1,
+  so this network keeps MONACO's proportions with a sum of 1. That makes O* + O three times
+  slower here, which matters when O is abundant (thermal hopping, high fluence), and
+  O3* + O3 two times slower (the 4% in O3).
+
+When the MONACO coefficients are instead changed to sum to 1, the two codes agree to 0.2%
+in O3/O2 at all fluences in both cases, and in O/O2 with thermal hopping; O/O2 with
+non-diffusive reactions differs by the frequency factor alone.
 
 ## How the slab is set up
 
