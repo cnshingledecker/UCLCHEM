@@ -191,7 +191,12 @@ CONTAINS
         IF (idx1 .ne. REAC_NOT_PRESENT) THEN
             !8.6 is the Spitzer-Tomasko cosmic ray flux in cm^-2 s^-1
             !1.3 converts to: ionization rate/10^-17
-            rate(idx1:idx2)=alpha(idx1:idx2)*(beta(idx1:idx2)*(gama(idx1:idx2)/100)*(8.6*zeta*1.3))
+            !A non-negative ionFlux replaces the cosmic ray flux, e.g. the ion beam of an experiment
+            IF (ionFlux .ge. 0.0d0) THEN
+                rate(idx1:idx2)=alpha(idx1:idx2)*(beta(idx1:idx2)*(gama(idx1:idx2)/100)*ionFlux)
+            ELSE
+                rate(idx1:idx2)=alpha(idx1:idx2)*(beta(idx1:idx2)*(gama(idx1:idx2)/100)*(8.6*zeta*1.3))
+            END IF
         END IF
 
         !EXRELAX, relaxation reactions for each excited species
@@ -305,7 +310,8 @@ CONTAINS
                     rate(LHDEScorrespondingLHreacs(k)) = rate(LHDEScorrespondingLHreacs(k)) - rate(i)
                 END DO
             ELSE
-                rate(idx1:idx2)=0.0
+                !No chemical desorption: all of the reaction stays on the grain.
+                !(idx1:idx2 is still the LH range here, so it must not be zeroed.)
                 rate(lhdesReacs(1):lhdesReacs(2))=0.0
             END IF
         END IF
@@ -340,7 +346,8 @@ CONTAINS
                 rate(ERDEScorrespondingERreacs(k)) = rate(ERDEScorrespondingERreacs(k)) - rate(i)
             END DO
         ELSE
-            rate(idx1:idx2)=0.0
+            !No chemical desorption: all of the reaction stays on the grain.
+            !(idx1:idx2 is still the ER range here, so it must not be zeroed.)
             rate(erdesReacs(1):erdesReacs(2))=0.0
         END IF
     END IF

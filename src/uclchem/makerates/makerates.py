@@ -112,6 +112,7 @@ def run_makerates(
         species_file=species_file,
         gas_phase_extrapolation=config.gas_phase_extrapolation,
         add_crp_photo_to_grain=config.add_crp_photo_to_grain,
+        auto_excited_reactions=config.auto_excited_reactions,
         derive_reaction_exothermicity=config.derive_reaction_exothermicity,
         database_reaction_exothermicity=database_reaction_exothermicity,
     )
@@ -271,6 +272,7 @@ def _get_network_from_files(
     add_crp_photo_to_grain: bool,
     derive_reaction_exothermicity: bool | str | list[str],
     database_reaction_exothermicity: list[Path] | None = None,
+    auto_excited_reactions: bool = True,
 ) -> tuple[Network, list[list[str]]]:
     _logger.info(
         f"_get_network_from_files called with database_reaction_exothermicity={database_reaction_exothermicity}"
@@ -300,6 +302,7 @@ def _get_network_from_files(
         add_crp_photo_to_grain=add_crp_photo_to_grain,
         derive_reaction_exothermicity=derive_reaction_exothermicity,
         database_reaction_exothermicity=database_reaction_exothermicity,
+        auto_excited_reactions=auto_excited_reactions,
     )
 
     #################################################################################################

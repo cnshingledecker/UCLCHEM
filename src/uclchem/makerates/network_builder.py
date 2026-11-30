@@ -73,6 +73,7 @@ class NetworkBuilder:
         add_crp_photo_to_grain: bool = False,
         derive_reaction_exothermicity: list[str] | None = None,
         database_reaction_exothermicity: list[str | Path] | None = None,
+        auto_excited_reactions: bool = True,
     ):
         """Initialize the network builder.
 
@@ -112,6 +113,9 @@ class NetworkBuilder:
         self.user_defined_bulk = user_defined_bulk or []
         self.gas_phase_extrapolation = gas_phase_extrapolation
         self.add_crp_photo_to_grain = add_crp_photo_to_grain
+        # If False, only relaxation is generated for excited species; their two-body
+        # reactions must then be listed explicitly in the reaction file.
+        self.auto_excited_reactions = auto_excited_reactions
         self.derive_reaction_exothermicity = derive_reaction_exothermicity
         self.database_reaction_exothermicity = database_reaction_exothermicity
 
@@ -488,7 +492,16 @@ class NetworkBuilder:
         """
         _logger.debug("Adding bulk reactions")
         surface_reactions = self._get_reactions_on_grain()
-        bulk_reaction_types = ["CRP", "CRPHOT", "PHOTON", "LH", "EXSOLID", "EXRELAX"]
+        # CRS (radiolysis by energetic ions) acts throughout the ice, not only on the surface
+        bulk_reaction_types = [
+            "CRP",
+            "CRPHOT",
+            "PHOTON",
+            "LH",
+            "EXSOLID",
+            "EXRELAX",
+            "CRS",
+        ]
         surface_reactions_can_be_bulk = [
             reaction
             for reaction in surface_reactions
@@ -725,6 +738,10 @@ class NetworkBuilder:
             reactants = reaction.get_reactants()
             if reactants[0][0] == "@" or reactants[1][0] == "@":
                 continue
+            # Reactions of or to excited species get no chemical desorption branch:
+            # excited species have no gas-phase counterpart.
+            if any("*" in name for name in [*reactants, *reaction.get_products()]):
+                continue
             if reaction.get_reaction_type() in {"LH", "ER"}:
                 n_products = sum(prod != "NAN" for prod in reaction.get_products())
 
@@ -737,6 +754,7 @@ class NetworkBuilder:
                         raise RuntimeError(msg)
                     reaction_partner = partner
 
+                variants: list[Reaction] = []
                 for i in range(n_products):
                     # For each of the products, make a new reaction where it is desorbed
                     new_reaction = deepcopy(reaction)
@@ -809,10 +827,18 @@ class NetworkBuilder:
                         f"Adding chemical desorption reaction for {reaction}, new reaction {new_reaction}"
                     )
 
+                    # Identical products (e.g. -> #O2 + #O2) give identical variants:
+                    # keep one and give it the sum of their branching ratios.
+                    same = [v for v in variants if v == new_reaction]
+                    if same:
+                        same[0].set_alpha(same[0].get_alpha() + new_reaction.get_alpha())
+                        continue
+
                     new_reaction = CoupledReaction(new_reaction)
                     new_reaction.set_partner(reaction_partner)
 
                     new_reactions.append(new_reaction)
+                    variants.append(new_reaction)
         self.network.add_reactions(new_reactions)
 
     def _add_excited_surface_reactions(self) -> None:
@@ -859,6 +885,11 @@ class NetworkBuilder:
             ]
             new_react = Reaction(relax_reac)
             new_reactions.append(new_react)
+
+        if not self.auto_excited_reactions:
+            # Two-body reactions of excited species are given explicitly by the user
+            self.network.add_reactions(new_reactions)
+            return
 
         for reaction in lh_reactions:
             # if both #A and #B have excited counterparts

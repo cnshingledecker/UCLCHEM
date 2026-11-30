@@ -93,6 +93,16 @@ class MakeratesConfig(BaseModel):
         ),
     )
 
+    auto_excited_reactions: bool = Field(
+        default=True,
+        description=(
+            "Generate a reaction of each excited species (name ending in '*') from every "
+            "grain reaction of its ground state (EXSOLID). Set to False when the reaction "
+            "file lists the reactions of excited species explicitly; relaxation (EXRELAX) "
+            "reactions are still generated."
+        ),
+    )
+
     gas_phase_extrapolation: bool = Field(
         default=False,
         description=(

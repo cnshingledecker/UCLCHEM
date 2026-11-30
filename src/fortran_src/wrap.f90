@@ -1383,6 +1383,14 @@ CONTAINS
                    READ(inputValue,*,iostat=successFlag) h2EncounterDesorption
                 CASE('hencounterdesorption')
                    READ(inputValue,*,iostat=successFlag) hEncounterDesorption
+                CASE('ionflux')
+                   READ(inputValue,*,iostat=successFlag) ionFlux
+                CASE('reactionbarriertunneling')
+                   READ(inputValue,*,iostat=successFlag) reactionBarrierTunneling
+                CASE('nondiffusivebulk')
+                   READ(inputValue,*,iostat=successFlag) nonDiffusiveBulk
+                CASE('nondiffusivespecies')
+                   READ(inputValue,*,iostat=successFlag) nonDiffusiveSpecies
                 CASE('edendothermicityfactor')
                    READ(inputValue,*,iostat=successFlag) EDEndothermicityFactor
                 CASE('h2stickingcoeffbyh2coverage')

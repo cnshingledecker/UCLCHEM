@@ -220,8 +220,31 @@ FUNCTION reacProb(reacIndx, index1, index2, dustTemperature)
     tunnelProb = 2.0d0 *CHEMICAL_BARRIER_THICKNESS/REDUCED_PLANCK * sqrt(2.0d0*AMU*reducedMass*K_BOLTZ*gama(reacIndx))
 
     !Choose fastest between classical and tunneling
-    IF (reacProb.GT.tunnelProb) reacProb=tunnelProb
+    IF (reactionBarrierTunneling .AND. (reacProb.GT.tunnelProb)) reacProb=tunnelProb
 END FUNCTION reacProb
+
+! ---------------------------------------------------------------------
+! Whether a two-body ice reaction proceeds without diffusion of the reactants.
+! (a) Any reaction of an excited (suprathermal) species, name ending in '*', on the
+!     surface or in the bulk (Shingledecker et al. 2018).
+! (b) Bulk reactions of the species listed in nonDiffusiveSpecies when nonDiffusiveBulk
+!     is set (Shingledecker et al. 2019).
+! ---------------------------------------------------------------------
+LOGICAL FUNCTION isNonDiffusiveReaction(reacIndx)
+    INTEGER, INTENT(IN) :: reacIndx
+    CHARACTER(LEN=LEN(specname)) :: name1, name2
+    CHARACTER(LEN=LEN(nonDiffusiveSpecies)+2) :: list
+
+    name1 = specname(re1(reacIndx))
+    name2 = specname(re2(reacIndx))
+    isNonDiffusiveReaction = (INDEX(name1,'*') .gt. 0) .OR. (INDEX(name2,'*') .gt. 0)
+    IF (isNonDiffusiveReaction) RETURN
+    IF (nonDiffusiveBulk .AND. (name1(1:1) .eq. '@')) THEN
+        list = ','//TRIM(ADJUSTL(nonDiffusiveSpecies))//','
+        isNonDiffusiveReaction = (INDEX(list, ','//TRIM(name1(2:))//',') .gt. 0) .OR. &
+            & (INDEX(list, ','//TRIM(name2(2:))//',') .gt. 0)
+    END IF
+END FUNCTION isNonDiffusiveReaction
 
 REAL(dp) FUNCTION diffusionReactionRate(reacIndx,dustTemperature)
     REAL(dp) :: reducedMass,tunnelProb,dustTemperature
@@ -239,6 +262,17 @@ REAL(dp) FUNCTION diffusionReactionRate(reacIndx,dustTemperature)
         IF (iceList(i) .eq. index1) index1 = i
         IF (iceList(i) .eq. index2) index2 = i
     END DO
+
+    !Non-diffusive reactions: the reactants are taken to be in contact already, so the
+    !hopping rates are replaced by the vibrational frequencies and nothing competes with reaction.
+    IF (isNonDiffusiveReaction(reacIndx)) THEN
+        reactionProb = exp(-reacProb(reacIndx, index1, index2, dustTemperature))
+        diffusionReactionRate = alpha(reacIndx)*reactionProb*(vdiff(index1)+vdiff(index2)) &
+            & *GAS_DUST_DENSITY_RATIO/NUM_SITES_PER_GRAIN
+        !A pair of identical reactants is counted once: the loss term appears twice in the ODEs
+        IF (re1(reacIndx) .eq. re2(reacIndx)) diffusionReactionRate = 0.5d0*diffusionReactionRate
+        RETURN
+    END IF
 
     !Hasegawa 1992 diffusion rate. Rate that two species diffuse and meet on grain surface
     diffuseProb = vdiff(index1)*exp(-getDiffusionBarrier(index1)/dustTemperature)
